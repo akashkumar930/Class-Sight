@@ -1,0 +1,470 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Student Workspace — ClassSight</title>
+  <style>
+    :root {
+      --bg: #f7f8fa;
+      --surface: #ffffff;
+      --border: #e5e7eb;
+      --ink: #111827;
+      --muted: #6b7280;
+      --accent: #0f766e;
+      --accent-soft: #f0fdfa;
+      --warn: #b45309;
+      --warn-bg: #fffbeb;
+      --danger: #b91c1c;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      background: var(--bg);
+      color: var(--ink);
+      display: grid;
+      grid-template-columns: 230px 1fr;
+      min-height: 100vh;
+    }
+    @media (max-width: 860px) {
+      body { grid-template-columns: 1fr; }
+      .sidebar { display: none; }
+    }
+
+    /* Sidebar */
+    .sidebar {
+      background: var(--surface);
+      border-right: 1px solid var(--border);
+      padding: 20px 16px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+    }
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 9px;
+      font-weight: 600;
+      font-size: 1rem;
+      padding: 4px 8px 20px;
+      border-bottom: 1px solid var(--border);
+      margin-bottom: 16px;
+    }
+    .brand-dot { width: 18px; height: 18px; background: var(--accent); border-radius: 4px; }
+    .nav-list { list-style: none; }
+    .nav-item {
+      padding: 9px 10px;
+      border-radius: 6px;
+      font-size: 0.88rem;
+      color: var(--muted);
+      cursor: pointer;
+      margin-bottom: 2px;
+      font-weight: 500;
+    }
+    .nav-item.active, .nav-item:hover { background: var(--bg); color: var(--ink); }
+    .privacy-box {
+      font-size: 0.76rem;
+      color: var(--muted);
+      background: var(--bg);
+      border: 1px solid var(--border);
+      padding: 10px;
+      border-radius: 6px;
+      line-height: 1.45;
+    }
+    .privacy-box strong { color: var(--accent); display: block; margin-bottom: 2px; }
+
+    /* Main Content */
+    .main { display: flex; flex-direction: column; }
+    .topbar {
+      background: var(--surface);
+      border-bottom: 1px solid var(--border);
+      padding: 14px 28px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+    .topbar h1 { font-size: 1.05rem; font-weight: 600; }
+    .user-controls { display: flex; align-items: center; gap: 14px; font-size: 0.86rem; color: var(--muted); }
+    .btn {
+      padding: 7px 12px;
+      border-radius: 6px;
+      font-size: 0.83rem;
+      font-weight: 500;
+      cursor: pointer;
+      border: 1px solid transparent;
+    }
+    .btn-primary { background: var(--accent); color: #fff; }
+    .btn-primary:hover { background: #115e59; }
+    .btn-outline { background: var(--surface); border-color: var(--border); color: var(--ink); }
+    .btn-outline:hover { background: var(--bg); }
+    .btn-danger { background: #fef2f2; color: var(--danger); border-color: #fecaca; }
+
+    .content { padding: 24px 28px; max-width: 1180px; width: 100%; }
+
+    /* KPI Row */
+    .kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 14px;
+      margin-bottom: 22px;
+    }
+    @media (max-width: 720px) { .kpi-grid { grid-template-columns: 1fr 1fr; } }
+    .kpi {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 16px;
+    }
+    .kpi-label { font-size: 0.78rem; color: var(--muted); margin-bottom: 6px; }
+    .kpi-val {
+      font-size: 1.6rem;
+      font-weight: 600;
+      font-variant-numeric: tabular-nums;
+      letter-spacing: -0.02em;
+    }
+    .kpi-note { font-size: 0.76rem; color: var(--muted); margin-top: 4px; }
+
+    /* Live Session Strip */
+    .live-strip {
+      background: var(--surface);
+      border: 1px solid var(--accent);
+      border-radius: 8px;
+      padding: 16px 18px;
+      margin-bottom: 22px;
+      display: none;
+    }
+    .live-top { display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; }
+    .live-metrics { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; }
+    .live-cell { background: var(--bg); padding: 10px 12px; border-radius: 6px; border: 1px solid var(--border); }
+    .live-cell span { display: block; font-size: 0.74rem; color: var(--muted); }
+    .live-cell strong { font-size: 0.95rem; font-variant-numeric: tabular-nums; }
+
+    /* Two-column body */
+    .layout-grid { display: grid; grid-template-columns: 1.35fr 1fr; gap: 20px; }
+    @media (max-width: 960px) { .layout-grid { grid-template-columns: 1fr; } }
+
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 18px 20px;
+      margin-bottom: 20px;
+    }
+    .card-title {
+      font-size: 0.95rem;
+      font-weight: 600;
+      margin-bottom: 14px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    table { width: 100%; border-collapse: collapse; font-size: 0.85rem; }
+    th, td { text-align: left; padding: 10px 8px; border-bottom: 1px solid var(--border); }
+    th { font-size: 0.75rem; text-transform: uppercase; letter-spacing: 0.04em; color: var(--muted); font-weight: 600; }
+    tr:last-child td { border-bottom: none; }
+
+    .tag {
+      display: inline-block;
+      padding: 2px 8px;
+      border-radius: 4px;
+      font-size: 0.75rem;
+      font-weight: 500;
+    }
+    .tag-ok { background: var(--accent-soft); color: var(--accent); }
+    .tag-warn { background: var(--warn-bg); color: var(--warn); }
+    .tag-neutral { background: var(--bg); color: var(--ink); border: 1px solid var(--border); }
+
+    /* Chat & MCQ */
+    .chat-box {
+      height: 195px;
+      overflow-y: auto;
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 12px;
+      margin-bottom: 10px;
+      font-size: 0.84rem;
+    }
+    .msg { margin-bottom: 10px; line-height: 1.45; }
+    .msg.user { text-align: right; color: var(--accent); }
+    .input-row { display: flex; gap: 8px; }
+    .input-row input {
+      flex: 1;
+      padding: 8px 10px;
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      font-size: 0.85rem;
+      outline: none;
+    }
+    .input-row input:focus { border-color: var(--accent); }
+
+    .mcq-block {
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 12px;
+      margin-top: 10px;
+      font-size: 0.84rem;
+    }
+    .mcq-block label { display: block; margin-top: 6px; color: #374151; cursor: pointer; }
+  </style>
+</head>
+<body>
+  <aside class="sidebar">
+    <div>
+      <div class="brand">
+        <span class="brand-dot"></span>
+        <span>ClassSight</span>
+      </div>
+      <ul class="nav-list">
+        <li class="nav-item active">Overview</li>
+        <li class="nav-item" onclick="document.getElementById('upcomingSection').scrollIntoView({behavior:'smooth'})">Meetings</li>
+        <li class="nav-item" onclick="document.getElementById('tutorSection').scrollIntoView({behavior:'smooth'})">Concept Tutor</li>
+        <li class="nav-item" onclick="document.getElementById('mcqSection').scrollIntoView({behavior:'smooth'})">Practice MCQs</li>
+      </ul>
+    </div>
+    <div class="privacy-box">
+      <strong>Local-Only Inference</strong>
+      Webcam gaze, blink, and head-pose processing stays on your device. Only numeric scores are synced.
+    </div>
+  </aside>
+
+  <div class="main">
+    <header class="topbar">
+      <h1>Student Dashboard</h1>
+      <div class="user-controls">
+        <span id="studentName">Student</span>
+        <button class="btn btn-outline" onclick="logout()">Sign out</button>
+      </div>
+    </header>
+
+    <div class="content">
+      <div class="kpi-grid">
+        <div class="kpi">
+          <div class="kpi-label">Meetings Attended</div>
+          <div class="kpi-val" id="attendedCount">24</div>
+          <div class="kpi-note">85.7% overall attendance</div>
+        </div>
+        <div class="kpi">
+          <div class="kpi-label">Upcoming Meetings</div>
+          <div class="kpi-val" id="upcomingCount">0</div>
+          <div class="kpi-note">Synced from instructor</div>
+        </div>
+        <div class="kpi">
+          <div class="kpi-label">Avg. Engagement</div>
+          <div class="kpi-val">84%</div>
+          <div class="kpi-note">Gaze, blink & head pose</div>
+        </div>
+        <div class="kpi">
+          <div class="kpi-label">Topics to Review</div>
+          <div class="kpi-val" style="color: var(--warn);">2</div>
+          <div class="kpi-note">Remediation plan ready</div>
+        </div>
+      </div>
+
+      <!-- Live On-Device Engagement Monitor -->
+      <section class="live-strip" id="liveMonitor">
+        <div class="live-top">
+          <div>
+            <strong id="activeMeetingTitle">Live Session</strong>
+            <span class="tag tag-ok" style="margin-left:8px;">On-Device CV Running</span>
+          </div>
+          <button class="btn btn-danger" onclick="leaveMeeting()">Leave & Log Attendance</button>
+        </div>
+        <div class="live-metrics">
+          <div class="live-cell"><span>Eye Gaze</span><strong id="mGaze">On-Screen</strong></div>
+          <div class="live-cell"><span>Blink Rate</span><strong id="mBlink">15 / min</strong></div>
+          <div class="live-cell"><span>Head Pose</span><strong id="mPose">Neutral</strong></div>
+          <div class="live-cell"><span>Current Score</span><strong id="mScore">88%</strong></div>
+        </div>
+      </section>
+
+      <div class="layout-grid">
+        <div>
+          <section class="card" id="upcomingSection">
+            <div class="card-title">Upcoming Meetings</div>
+            <table>
+              <thead>
+                <tr>
+                  <th>Topic</th>
+                  <th>Instructor</th>
+                  <th>Schedule</th>
+                  <th></th>
+                </tr>
+              </thead>
+              <tbody id="upcomingTable"></tbody>
+            </table>
+          </section>
+
+          <section class="card">
+            <div class="card-title">Attendance & Engagement Log</div>
+            <table>
+              <thead>
+                <tr>
+                  <th>Session Topic</th>
+                  <th>Date</th>
+                  <th>Duration</th>
+                  <th>Score</th>
+                </tr>
+              </thead>
+              <tbody id="attendedTable">
+                <tr>
+                  <td>Convolutional Neural Networks</td>
+                  <td>Nov 20, 2026</td>
+                  <td>55 min</td>
+                  <td><span class="tag tag-ok">89%</span></td>
+                </tr>
+                <tr>
+                  <td>Gradient Descent & Optimization</td>
+                  <td>Nov 18, 2026</td>
+                  <td>60 min</td>
+                  <td><span class="tag tag-warn">61% · Drop</span></td>
+                </tr>
+                <tr>
+                  <td>NLP Tokenization & Embeddings</td>
+                  <td>Nov 15, 2026</td>
+                  <td>50 min</td>
+                  <td><span class="tag tag-ok">92%</span></td>
+                </tr>
+              </tbody>
+            </table>
+          </section>
+        </div>
+
+        <div>
+          <section class="card" id="tutorSection">
+            <div class="card-title">Concept Diagnostic Assistant</div>
+            <div class="chat-box" id="chatLog">
+              <div class="msg"><strong>Assistant:</strong> Attention dropped to 61% during <em>Gradient Descent & Optimization</em>. Ask a question or type <strong>"plan"</strong> for a targeted revision sequence.</div>
+            </div>
+            <div class="input-row">
+              <input type="text" id="chatInput" placeholder="Ask about a topic or type 'plan'..." />
+              <button class="btn btn-primary" onclick="sendChat()">Send</button>
+            </div>
+          </section>
+
+          <section class="card" id="mcqSection">
+            <div class="card-title">Topic Practice (Auto-MCQ)</div>
+            <div class="input-row">
+              <input type="text" id="mcqTopic" placeholder="Enter topic (e.g., Gradient Descent)" />
+              <button class="btn btn-outline" onclick="generateMCQs()">Generate</button>
+            </div>
+            <div id="mcqContainer"></div>
+          </section>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const session = JSON.parse(localStorage.getItem('classsight_session') || 'null');
+    if (!session || !session.verified || session.role !== 'client') {
+      window.location.href = 'login.html';
+    } else {
+      document.getElementById('studentName').textContent = session.name;
+    }
+
+    const defaultMeetings = [
+      { id: 1, title: 'Transformer Architecture', instructor: 'Dr. Priya Sharma', time: 'Today, 8:30 PM' },
+      { id: 2, title: 'Eye Gaze Estimation Pipelines', instructor: 'Prof. R. Mehta', time: 'Tomorrow, 10:00 AM' },
+      { id: 3, title: 'Fairness & Illumination Robustness', instructor: 'Dr. Priya Sharma', time: 'Nov 25, 2:00 PM' }
+    ];
+    if (!localStorage.getItem('classsight_meetings')) {
+      localStorage.setItem('classsight_meetings', JSON.stringify(defaultMeetings));
+    }
+
+    let attended = Number(localStorage.getItem('classsight_attended') || 24);
+    document.getElementById('attendedCount').textContent = attended;
+
+    function renderMeetings() {
+      const meetings = JSON.parse(localStorage.getItem('classsight_meetings') || '[]');
+      document.getElementById('upcomingCount').textContent = meetings.length;
+      document.getElementById('upcomingTable').innerHTML = meetings.map(m => `
+        <tr>
+          <td><strong>${m.title}</strong></td>
+          <td>${m.instructor}</td>
+          <td><span class="tag tag-neutral">${m.time}</span></td>
+          <td style="text-align:right;"><button class="btn btn-primary" onclick="joinMeeting('${m.title.replace(/'/g, "\\'")}')">Join</button></td>
+        </tr>
+      `).join('');
+    }
+    renderMeetings();
+
+    let monitorTimer = null;
+    let activeTitle = '';
+    function joinMeeting(title) {
+      activeTitle = title;
+      document.getElementById('activeMeetingTitle').textContent = title;
+      document.getElementById('liveMonitor').style.display = 'block';
+      clearInterval(monitorTimer);
+      monitorTimer = setInterval(() => {
+        const score = Math.floor(74 + Math.random() * 23);
+        document.getElementById('mGaze').textContent = score > 80 ? 'On-Screen' : 'Drifting';
+        document.getElementById('mBlink').textContent = Math.floor(12 + Math.random() * 8) + ' / min';
+        document.getElementById('mPose').textContent = score > 78 ? 'Centered' : 'Tilted';
+        document.getElementById('mScore').textContent = score + '%';
+      }, 2000);
+    }
+
+    function leaveMeeting() {
+      clearInterval(monitorTimer);
+      document.getElementById('liveMonitor').style.display = 'none';
+      attended += 1;
+      localStorage.setItem('classsight_attended', attended);
+      document.getElementById('attendedCount').textContent = attended;
+      const row = document.createElement('tr');
+      row.innerHTML = `<td>${activeTitle}</td><td>Just now</td><td>Live</td><td><span class="tag tag-ok">${document.getElementById('mScore').textContent}</span></td>`;
+      document.getElementById('attendedTable').prepend(row);
+    }
+
+    function sendChat() {
+      const input = document.getElementById('chatInput');
+      const text = input.value.trim();
+      if (!text) return;
+      const log = document.getElementById('chatLog');
+      log.innerHTML += `<div class="msg user"><strong>You:</strong> ${text}</div>`;
+
+      const reply = text.toLowerCase().includes('plan')
+        ? `<strong>Revision Plan:</strong><br>1. Review learning-rate step sizing (10 min).<br>2. Complete 5 practice MCQs on Backpropagation.<br>3. Retake diagnostic quiz (target: 85%+).`
+        : `Correlated "${text}" with your low-engagement segments. Generate a quick practice set below to check understanding.`;
+
+      log.innerHTML += `<div class="msg"><strong>Assistant:</strong> ${reply}</div>`;
+      log.scrollTop = log.scrollHeight;
+      input.value = '';
+    }
+
+    function generateMCQs() {
+      const topic = document.getElementById('mcqTopic').value.trim() || 'Gradient Descent';
+      document.getElementById('mcqContainer').innerHTML = `
+        <div class="mcq-block">
+          <strong>1. (${topic}) What happens if the learning rate is too high?</strong>
+          <label><input type="radio" name="q1" value="0"> Convergence becomes guaranteed</label>
+          <label><input type="radio" name="q1" value="1"> Updates overshoot the minimum and diverge</label>
+        </div>
+        <div class="mcq-block">
+          <strong>2. (${topic}) Which data remains strictly on the student device?</strong>
+          <label><input type="radio" name="q2" value="1"> Raw webcam video frames</label>
+          <label><input type="radio" name="q2" value="0"> Aggregated class timeline scores</label>
+        </div>
+        <button class="btn btn-primary" style="margin-top:10px;" onclick="gradeMCQs('${topic}')">Check Answers</button>
+        <div id="mcqResult" style="margin-top:8px; font-size:0.83rem;"></div>
+      `;
+    }
+
+    function gradeMCQs(topic) {
+      const q1 = document.querySelector('input[name="q1"]:checked')?.value === '1' ? 1 : 0;
+      const q2 = document.querySelector('input[name="q2"]:checked')?.value === '1' ? 1 : 0;
+      const score = q1 + q2;
+      document.getElementById('mcqResult').innerHTML = score === 2
+        ? `<span style="color:#0f766e; font-weight:500;">2/2 correct — concept cleared.</span>`
+        : `<span style="color:#b45309; font-weight:500;">${score}/2 correct — "${topic}" flagged for review.</span>`;
+    }
+
+    function logout() {
+      localStorage.removeItem('classsight_session');
+      window.location.href = 'login.html';
+    }
+  </script>
+</body>
+</html>

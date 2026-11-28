@@ -1,0 +1,569 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Live Session — ClassSight Admin</title>
+  <style>
+    :root {
+      --bg: #f7f8fa;
+      --surface: #ffffff;
+      --border: #e5e7eb;
+      --ink: #111827;
+      --muted: #6b7280;
+      --accent: #0f766e;
+      --accent-soft: #f0fdfa;
+      --warn: #b45309;
+      --warn-bg: #fffbeb;
+      --danger: #b91c1c;
+      --danger-bg: #fef2f2;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      background: var(--bg);
+      color: var(--ink);
+      display: grid;
+      grid-template-columns: 230px 1fr;
+      min-height: 100vh;
+    }
+    @media (max-width: 860px) {
+      body { grid-template-columns: 1fr; }
+      .sidebar { display: none; }
+    }
+
+    .sidebar {
+      background: var(--surface);
+      border-right: 1px solid var(--border);
+      padding: 20px 16px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+    }
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 9px;
+      font-weight: 600;
+      font-size: 1rem;
+      padding: 4px 8px 20px;
+      border-bottom: 1px solid var(--border);
+      margin-bottom: 16px;
+    }
+    .brand-dot { width: 18px; height: 18px; background: var(--ink); border-radius: 4px; }
+    .nav-list { list-style: none; }
+    .nav-item {
+      padding: 9px 10px;
+      border-radius: 6px;
+      font-size: 0.88rem;
+      color: var(--muted);
+      cursor: pointer;
+      margin-bottom: 2px;
+      font-weight: 500;
+    }
+    .nav-item.active, .nav-item:hover { background: var(--bg); color: var(--ink); }
+    .sidebar-foot { font-size: 0.76rem; color: var(--muted); padding: 8px; border-top: 1px solid var(--border); }
+
+    .main { display: flex; flex-direction: column; }
+    .topbar {
+      background: var(--surface);
+      border-bottom: 1px solid var(--border);
+      padding: 14px 28px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 10px;
+    }
+    .topbar h1 { font-size: 1.05rem; font-weight: 600; display: flex; align-items: center; gap: 10px; }
+    .live-pill {
+      font-size: 0.74rem;
+      padding: 2px 8px;
+      border-radius: 4px;
+      background: var(--bg);
+      color: var(--muted);
+      border: 1px solid var(--border);
+      font-weight: 500;
+    }
+    .live-pill.on { background: var(--danger-bg); color: var(--danger); border-color: #fecaca; }
+
+    .user-controls { display: flex; align-items: center; gap: 14px; font-size: 0.86rem; color: var(--muted); }
+    .btn {
+      padding: 7px 12px;
+      border-radius: 6px;
+      font-size: 0.83rem;
+      font-weight: 500;
+      cursor: pointer;
+      border: 1px solid transparent;
+    }
+    .btn-primary { background: var(--ink); color: #fff; }
+    .btn-primary:hover { background: #1f2937; }
+    .btn-accent { background: var(--accent); color: #fff; }
+    .btn-accent:hover { background: #115e59; }
+    .btn-outline { background: var(--surface); border-color: var(--border); color: var(--ink); }
+    .btn-outline:hover { background: var(--bg); }
+    .btn-danger { background: var(--danger-bg); color: var(--danger); border-color: #fecaca; }
+
+    .content { padding: 20px 28px; max-width: 1240px; width: 100%; }
+
+    /* Session Launcher Bar */
+    .session-bar {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 14px 18px;
+      margin-bottom: 18px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 12px;
+    }
+    .session-select { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+    .session-select select {
+      padding: 8px 10px;
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      font-size: 0.86rem;
+      background: var(--surface);
+      color: var(--ink);
+      min-width: 260px;
+    }
+    .timer {
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 0.92rem;
+      color: var(--ink);
+      background: var(--bg);
+      padding: 6px 10px;
+      border-radius: 6px;
+      border: 1px solid var(--border);
+    }
+
+    /* Main Room Layout */
+    .room-grid { display: grid; grid-template-columns: 1.55fr 1fr; gap: 18px; align-items: start; }
+    @media (max-width: 980px) { .room-grid { grid-template-columns: 1fr; } }
+
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 16px 18px;
+      margin-bottom: 18px;
+    }
+    .card-title {
+      font-size: 0.92rem;
+      font-weight: 600;
+      margin-bottom: 12px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    /* Video Stage */
+    .stage {
+      background: #111827;
+      border-radius: 6px;
+      aspect-ratio: 16 / 9;
+      position: relative;
+      overflow: hidden;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: #9ca3af;
+      font-size: 0.9rem;
+    }
+    .stage video {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: none;
+    }
+    .stage-overlay {
+      position: absolute;
+      bottom: 12px;
+      left: 12px;
+      background: rgba(17, 24, 39, 0.78);
+      color: #f9fafb;
+      padding: 4px 10px;
+      border-radius: 4px;
+      font-size: 0.78rem;
+    }
+    .controls-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-top: 12px;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+    .control-group { display: flex; gap: 8px; flex-wrap: wrap; }
+
+    /* Topic Marker */
+    .topic-row { display: flex; gap: 8px; }
+    .topic-row input {
+      flex: 1;
+      padding: 8px 10px;
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      font-size: 0.85rem;
+      outline: none;
+    }
+    .topic-row input:focus { border-color: var(--ink); }
+    .topic-log {
+      margin-top: 10px;
+      font-size: 0.8rem;
+      color: var(--muted);
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+    .chip {
+      background: var(--bg);
+      border: 1px solid var(--border);
+      padding: 3px 8px;
+      border-radius: 4px;
+      color: var(--ink);
+    }
+
+    /* Live Engagement Table */
+    .metric-summary {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+      margin-bottom: 12px;
+    }
+    .mini-kpi {
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 10px 12px;
+    }
+    .mini-kpi span { display: block; font-size: 0.74rem; color: var(--muted); }
+    .mini-kpi strong { font-size: 1.25rem; font-variant-numeric: tabular-nums; }
+
+    table { width: 100%; border-collapse: collapse; font-size: 0.83rem; }
+    th, td { text-align: left; padding: 8px 6px; border-bottom: 1px solid var(--border); }
+    th { font-size: 0.72rem; text-transform: uppercase; letter-spacing: 0.04em; color: var(--muted); }
+    tr:last-child td { border-bottom: none; }
+
+    .tag { display: inline-block; padding: 2px 7px; border-radius: 4px; font-size: 0.73rem; font-weight: 500; }
+    .tag-ok { background: var(--accent-soft); color: var(--accent); }
+    .tag-warn { background: var(--warn-bg); color: var(--warn); }
+    .tag-bad { background: var(--danger-bg); color: var(--danger); }
+
+    /* Chat */
+    .chat-box {
+      height: 150px;
+      overflow-y: auto;
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 10px;
+      margin-bottom: 8px;
+      font-size: 0.82rem;
+    }
+    .msg { margin-bottom: 7px; line-height: 1.4; }
+  </style>
+</head>
+<body>
+  <aside class="sidebar">
+    <div>
+      <div class="brand">
+        <span class="brand-dot"></span>
+        <span>ClassSight Admin</span>
+      </div>
+      <ul class="nav-list">
+        <li class="nav-item" onclick="location.href='admin_dashboard.html'">Analytics</li>
+        <li class="nav-item active" onclick="location.href='admin_meeting.html'">Live Session</li>
+        <li class="nav-item" onclick="location.href='admin_schedule.html'">Schedule Meeting</li>
+        <li class="nav-item" onclick="location.href='admin_roster.html'">Student Roster</li>
+      </ul>
+    </div>
+    <div class="sidebar-foot">Group K4RGC0690 · Admin Portal</div>
+  </aside>
+
+  <div class="main">
+    <header class="topbar">
+      <h1>
+        Conduct Live Session
+        <span id="liveBadge" class="live-pill">Offline</span>
+      </h1>
+      <div class="user-controls">
+        <span id="adminName">Admin</span>
+        <button class="btn btn-outline" onclick="logout()">Sign out</button>
+      </div>
+    </header>
+
+    <div class="content">
+      <!-- Meeting Selector & Start/End Bar -->
+      <div class="session-bar">
+        <div class="session-select">
+          <select id="meetingSelect"></select>
+          <button id="startBtn" class="btn btn-accent" onclick="toggleSession()">Start Meeting</button>
+        </div>
+        <div class="timer" id="sessionTimer">00:00:00</div>
+      </div>
+
+      <div class="room-grid">
+        <!-- Left: Instructor Stage + Topic Tagging -->
+        <div>
+          <section class="card">
+            <div class="stage">
+              <video id="localVideo" autoplay muted playsinline></video>
+              <div id="stagePlaceholder">Camera is off. Start meeting or enable camera to broadcast.</div>
+              <div class="stage-overlay" id="stageLabel">Instructor View</div>
+            </div>
+
+            <div class="controls-row">
+              <div class="control-group">
+                <button id="camBtn" class="btn btn-outline" onclick="toggleCamera()">Turn On Camera</button>
+                <button id="micBtn" class="btn btn-outline" onclick="toggleMic()">Mic: On</button>
+                <button id="shareBtn" class="btn btn-outline" onclick="toggleScreenShare()">Share Screen</button>
+              </div>
+              <span style="font-size:0.78rem; color:var(--muted);">Student video stays on-device</span>
+            </div>
+          </section>
+
+          <section class="card">
+            <div class="card-title">
+              <span>Lecture Topic Marker</span>
+              <span style="font-size:0.76rem; font-weight:400; color:var(--muted);">Maps engagement drops to exact topics</span>
+            </div>
+            <div class="topic-row">
+              <input type="text" id="topicInput" placeholder="Enter topic being taught now (e.g., Backpropagation Chain Rule)" />
+              <button class="btn btn-primary" onclick="markTopic()">Set Topic</button>
+            </div>
+            <div class="topic-log" id="topicLog">
+              <span class="chip">00:00 · Session Intro</span>
+            </div>
+          </section>
+        </div>
+
+        <!-- Right: Live Telemetry & Class Chat -->
+        <div>
+          <section class="card">
+            <div class="card-title">
+              <span>Live Student Engagement</span>
+              <span style="font-size:0.75rem; font-weight:400; color:var(--muted);">Aggregated scores only</span>
+            </div>
+            <div class="metric-summary">
+              <div class="mini-kpi">
+                <span>Class Average</span>
+                <strong id="classAvg" style="color: var(--accent);">—</strong>
+              </div>
+              <div class="mini-kpi">
+                <span>Participants</span>
+                <strong id="partCount">0 / 6</strong>
+              </div>
+            </div>
+
+            <table>
+              <thead>
+                <tr>
+                  <th>Student</th>
+                  <th>Gaze / Pose</th>
+                  <th>Score</th>
+                </tr>
+              </thead>
+              <tbody id="liveStudentsBody">
+                <tr><td colspan="3" style="text-align:center; color:var(--muted); padding:18px;">Start the meeting to receive live engagement telemetry.</td></tr>
+              </tbody>
+            </table>
+          </section>
+
+          <section class="card">
+            <div class="card-title">Session Chat & Announcements</div>
+            <div class="chat-box" id="chatBox">
+              <div class="msg" style="color:var(--muted);">Chat is ready. Post announcements or quick polls here.</div>
+            </div>
+            <div class="topic-row">
+              <input type="text" id="chatInput" placeholder="Message the class..." />
+              <button class="btn btn-outline" onclick="sendAnnouncement()">Send</button>
+            </div>
+          </section>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const session = JSON.parse(localStorage.getItem('classsight_session') || 'null');
+    if (!session || !session.verified || session.role !== 'admin') {
+      window.location.href = 'login.html';
+    } else {
+      document.getElementById('adminName').textContent = session.name;
+      document.getElementById('stageLabel').textContent = session.name + ' (Host)';
+    }
+
+    // Load scheduled meetings into dropdown
+    const defaultMeetings = [
+      { id: 1, title: 'Transformer Architecture', instructor: session.name, time: 'Today, 8:30 PM' },
+      { id: 2, title: 'Eye Gaze Estimation Pipelines', instructor: session.name, time: 'Tomorrow, 10:00 AM' }
+    ];
+    const meetings = JSON.parse(localStorage.getItem('classsight_meetings') || 'null') || defaultMeetings;
+    const selectEl = document.getElementById('meetingSelect');
+    selectEl.innerHTML = meetings.map(m => `<option value="${m.title}">${m.title} — ${m.time}</option>`).join('') +
+      `<option value="Instant Ad-Hoc Session">Instant Ad-Hoc Session</option>`;
+
+    // Session state
+    let isLive = false;
+    let seconds = 0;
+    let clockTimer = null;
+    let telemetryTimer = null;
+    let mediaStream = null;
+    let micOn = true;
+
+    const cohort = [
+      { name: 'Yash Kishor Agrawal', score: 88 },
+      { name: 'Amrit Raj', score: 92 },
+      { name: 'Avanish Kumar Tiwari', score: 66 },
+      { name: 'Shalini Kashyap', score: 85 },
+      { name: 'Akash Kumar', score: 58 },
+      { name: 'Gulfam Noori', score: 81 }
+    ];
+
+    function formatTime(sec) {
+      const h = String(Math.floor(sec / 3600)).padStart(2, '0');
+      const m = String(Math.floor((sec % 3600) / 60)).padStart(2, '0');
+      const s = String(sec % 60).padStart(2, '0');
+      return `${h}:${m}:${s}`;
+    }
+
+    function toggleSession() {
+      const btn = document.getElementById('startBtn');
+      const badge = document.getElementById('liveBadge');
+
+      if (!isLive) {
+        isLive = true;
+        seconds = 0;
+        btn.textContent = 'End Meeting';
+        btn.className = 'btn btn-danger';
+        badge.textContent = 'Live';
+        badge.classList.add('on');
+        document.getElementById('partCount').textContent = `${cohort.length} / ${cohort.length}`;
+
+        clockTimer = setInterval(() => {
+          seconds++;
+          document.getElementById('sessionTimer').textContent = formatTime(seconds);
+        }, 1000);
+
+        updateTelemetry();
+        telemetryTimer = setInterval(updateTelemetry, 2500);
+      } else {
+        isLive = false;
+        clearInterval(clockTimer);
+        clearInterval(telemetryTimer);
+        stopMedia();
+        btn.textContent = 'Start Meeting';
+        btn.className = 'btn btn-accent';
+        badge.textContent = 'Offline';
+        badge.classList.remove('on');
+        document.getElementById('classAvg').textContent = '—';
+        document.getElementById('partCount').textContent = `0 / ${cohort.length}`;
+        document.getElementById('liveStudentsBody').innerHTML =
+          `<tr><td colspan="3" style="text-align:center; color:var(--muted); padding:18px;">Session ended. Engagement summary saved to Analytics.</td></tr>`;
+      }
+    }
+
+    function updateTelemetry() {
+      let total = 0;
+      const rows = cohort.map(st => {
+        const delta = Math.floor(Math.random() * 11) - 5;
+        st.score = Math.max(45, Math.min(98, st.score + delta));
+        total += st.score;
+        const cls = st.score >= 80 ? 'tag-ok' : st.score >= 65 ? 'tag-warn' : 'tag-bad';
+        const state = st.score >= 80 ? 'Focused' : st.score >= 65 ? 'Slight Drift' : 'Low Attention';
+        return `
+          <tr>
+            <td><strong>${st.name}</strong></td>
+            <td style="color:var(--muted);">${state}</td>
+            <td><span class="tag ${cls}">${st.score}%</span></td>
+          </tr>
+        `;
+      }).join('');
+
+      document.getElementById('liveStudentsBody').innerHTML = rows;
+      document.getElementById('classAvg').textContent = Math.round(total / cohort.length) + '%';
+    }
+
+    async function toggleCamera() {
+      const video = document.getElementById('localVideo');
+      const placeholder = document.getElementById('stagePlaceholder');
+      const camBtn = document.getElementById('camBtn');
+
+      if (mediaStream) {
+        stopMedia();
+        return;
+      }
+
+      try {
+        mediaStream = await navigator.mediaDevices.getUserMedia({ video: true, audio: true });
+        video.srcObject = mediaStream;
+        video.style.display = 'block';
+        placeholder.style.display = 'none';
+        camBtn.textContent = 'Turn Off Camera';
+      } catch (err) {
+        placeholder.textContent = 'Camera unavailable or permission denied (audio/slides mode active).';
+      }
+    }
+
+    async function toggleScreenShare() {
+      const video = document.getElementById('localVideo');
+      const placeholder = document.getElementById('stagePlaceholder');
+      try {
+        stopMedia();
+        mediaStream = await navigator.mediaDevices.getDisplayMedia({ video: true });
+        video.srcObject = mediaStream;
+        video.style.display = 'block';
+        placeholder.style.display = 'none';
+        document.getElementById('camBtn').textContent = 'Stop Sharing';
+      } catch (err) {
+        // User cancelled screen picker
+      }
+    }
+
+    function stopMedia() {
+      if (mediaStream) {
+        mediaStream.getTracks().forEach(t => t.stop());
+        mediaStream = null;
+      }
+      document.getElementById('localVideo').style.display = 'none';
+      document.getElementById('stagePlaceholder').style.display = 'block';
+      document.getElementById('camBtn').textContent = 'Turn On Camera';
+    }
+
+    function toggleMic() {
+      micOn = !micOn;
+      document.getElementById('micBtn').textContent = micOn ? 'Mic: On' : 'Mic: Muted';
+      if (mediaStream) {
+        mediaStream.getAudioTracks().forEach(t => t.enabled = micOn);
+      }
+    }
+
+    function markTopic() {
+      const input = document.getElementById('topicInput');
+      const topic = input.value.trim();
+      if (!topic) return;
+      const stamp = formatTime(seconds).slice(3);
+      document.getElementById('topicLog').innerHTML += `<span class="chip">${stamp} · ${topic}</span>`;
+      input.value = '';
+    }
+
+    function sendAnnouncement() {
+      const input = document.getElementById('chatInput');
+      const text = input.value.trim();
+      if (!text) return;
+      const box = document.getElementById('chatBox');
+      box.innerHTML += `<div class="msg"><strong>${session.name}:</strong> ${text}</div>`;
+      box.scrollTop = box.scrollHeight;
+      input.value = '';
+    }
+
+    function logout() {
+      stopMedia();
+      localStorage.removeItem('classsight_session');
+      window.location.href = 'login.html';
+    }
+  </script>
+</body>
+</html>

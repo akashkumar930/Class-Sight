@@ -1,0 +1,334 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Sign In — ClassSight</title>
+  <style>
+    :root {
+      --bg: #f7f8fa;
+      --surface: #ffffff;
+      --border: #e2e5ea;
+      --ink: #111827;
+      --muted: #6b7280;
+      --accent: #0f766e;
+      --accent-hover: #115e59;
+      --danger: #b91c1c;
+      --danger-bg: #fef2f2;
+      --info-bg: #f0fdfa;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      background: var(--bg);
+      color: var(--ink);
+      min-height: 100vh;
+      display: grid;
+      grid-template-columns: 1.05fr 1fr;
+    }
+    @media (max-width: 860px) {
+      body { grid-template-columns: 1fr; }
+      .left-panel { display: none; }
+    }
+
+    .left-panel {
+      background: #111827;
+      color: #f9fafb;
+      padding: 48px 56px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      border-right: 1px solid #1f2937;
+    }
+    .logo {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-weight: 600;
+      font-size: 1.05rem;
+      letter-spacing: -0.01em;
+    }
+    .logo-mark {
+      width: 24px;
+      height: 24px;
+      background: var(--accent);
+      border-radius: 5px;
+      display: inline-block;
+    }
+    .hero-copy { max-width: 440px; }
+    .hero-copy h1 {
+      font-size: 2rem;
+      font-weight: 600;
+      line-height: 1.25;
+      letter-spacing: -0.025em;
+      margin-bottom: 16px;
+    }
+    .hero-copy p {
+      color: #9ca3af;
+      font-size: 0.95rem;
+      line-height: 1.6;
+    }
+    .meta-footer {
+      font-size: 0.8rem;
+      color: #6b7280;
+      display: flex;
+      justify-content: space-between;
+      border-top: 1px solid #1f2937;
+      padding-top: 20px;
+    }
+
+    .right-panel {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 32px;
+      background: var(--surface);
+    }
+    .form-wrap { width: 100%; max-width: 380px; }
+    .form-header { margin-bottom: 24px; }
+    .form-header h2 { font-size: 1.4rem; font-weight: 600; letter-spacing: -0.02em; }
+    .form-header p { color: var(--muted); font-size: 0.88rem; margin-top: 4px; }
+
+    .segmented {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 3px;
+      margin-bottom: 20px;
+    }
+    .segmented button {
+      border: none;
+      background: transparent;
+      padding: 8px 10px;
+      font-size: 0.85rem;
+      font-weight: 500;
+      color: var(--muted);
+      border-radius: 6px;
+      cursor: pointer;
+    }
+    .segmented button.active {
+      background: var(--surface);
+      color: var(--ink);
+      box-shadow: 0 1px 2px rgba(0, 0, 0, 0.06);
+    }
+
+    .field { margin-bottom: 16px; }
+    .field label {
+      display: block;
+      font-size: 0.82rem;
+      font-weight: 500;
+      color: #374151;
+      margin-bottom: 6px;
+    }
+    .field input {
+      width: 100%;
+      padding: 10px 12px;
+      font-size: 0.92rem;
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      background: var(--surface);
+      color: var(--ink);
+      outline: none;
+      transition: border-color 0.15s;
+    }
+    .field input:focus { border-color: var(--accent); }
+
+    .btn-primary {
+      width: 100%;
+      padding: 10px 14px;
+      background: var(--accent);
+      color: #ffffff;
+      border: none;
+      border-radius: 6px;
+      font-size: 0.9rem;
+      font-weight: 500;
+      cursor: pointer;
+      margin-top: 4px;
+    }
+    .btn-primary:hover { background: var(--accent-hover); }
+    .btn-ghost {
+      width: 100%;
+      padding: 9px 14px;
+      background: transparent;
+      color: var(--muted);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      font-size: 0.85rem;
+      cursor: pointer;
+      margin-top: 10px;
+    }
+
+    .notice {
+      padding: 10px 12px;
+      border-radius: 6px;
+      font-size: 0.84rem;
+      margin-bottom: 16px;
+      display: none;
+      line-height: 1.45;
+    }
+    .notice.error { background: var(--danger-bg); color: var(--danger); border: 1px solid #fecaca; }
+    .notice.info { background: var(--info-bg); color: var(--accent-hover); border: 1px solid #99f6e4; }
+
+    .hidden { display: none; }
+    .creds-note {
+      margin-top: 28px;
+      padding-top: 16px;
+      border-top: 1px solid var(--border);
+      font-size: 0.78rem;
+      color: var(--muted);
+      line-height: 1.7;
+    }
+    .creds-note code {
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      background: var(--bg);
+      padding: 1px 5px;
+      border-radius: 4px;
+      color: var(--ink);
+    }
+  </style>
+</head>
+<body>
+  <aside class="left-panel">
+    <div class="logo">
+      <span class="logo-mark"></span>
+      <span>ClassSight</span>
+    </div>
+    <div class="hero-copy">
+      <h1>Classroom engagement, measured privately on-device.</h1>
+      <p>
+        Track live session attendance, review lecture attention timelines, and diagnose concept gaps without ever uploading student video streams to a server.
+      </p>
+    </div>
+    <div class="meta-footer">
+      <span>Project Group K4RGC0690</span>
+      <span>On-Device Processing Enabled</span>
+    </div>
+  </aside>
+
+  <main class="right-panel">
+    <div class="form-wrap">
+      <div class="form-header">
+        <h2>Sign in to your workspace</h2>
+        <p>Select your role and complete two-step verification.</p>
+      </div>
+
+      <div class="segmented">
+        <button type="button" class="active" onclick="setRole('client')">Client (Student)</button>
+        <button type="button" onclick="setRole('admin')">Admin (Instructor)</button>
+      </div>
+
+      <div id="noticeBox" class="notice"></div>
+
+      <form id="loginForm">
+        <div class="field">
+          <label for="email">Institutional Email</label>
+          <input type="email" id="email" placeholder="student@classsight.edu" required />
+        </div>
+        <div class="field">
+          <label for="password">Password</label>
+          <input type="password" id="password" placeholder="••••••••" required />
+        </div>
+        <div class="field hidden" id="adminKeyField">
+          <label for="adminKey">Administrator Access Key</label>
+          <input type="text" id="adminKey" placeholder="ADM-2026" />
+        </div>
+        <button type="submit" class="btn-primary">Continue</button>
+      </form>
+
+      <form id="verifyForm" class="hidden">
+        <div class="field">
+          <label for="otpInput">6-Digit Verification Code</label>
+          <input type="text" id="otpInput" maxlength="6" placeholder="123456" style="letter-spacing: 0.2em; font-family: monospace;" required />
+        </div>
+        <button type="submit" class="btn-primary">Verify & Sign In</button>
+        <button type="button" class="btn-ghost" onclick="resetForms()">Use different account</button>
+      </form>
+
+      <div class="creds-note">
+        <strong>Test Accounts</strong><br />
+        Client: <code>student@classsight.edu</code> / <code>student123</code><br />
+        Admin: <code>admin@classsight.edu</code> / <code>admin123</code> (Key: <code>ADM-2026</code>)
+      </div>
+    </div>
+  </main>
+
+  <script>
+    let currentRole = 'client';
+    let generatedOTP = '';
+    let pendingUser = null;
+
+    const accounts = {
+      client: { email: 'student@classsight.edu', pass: 'student123', name: 'Yash Kishor Agrawal' },
+      admin:  { email: 'admin@classsight.edu',   pass: 'admin123',   name: 'Dr. Neeta Rana', key: 'ADM-2026' }
+    };
+
+    function showNotice(msg, type) {
+      const el = document.getElementById('noticeBox');
+      el.textContent = msg;
+      el.className = 'notice ' + type;
+      el.style.display = 'block';
+    }
+
+    function setRole(role) {
+      currentRole = role;
+      const btns = document.querySelectorAll('.segmented button');
+      btns[0].classList.toggle('active', role === 'client');
+      btns[1].classList.toggle('active', role === 'admin');
+      document.getElementById('adminKeyField').classList.toggle('hidden', role !== 'admin');
+      document.getElementById('email').placeholder = role === 'admin' ? 'admin@classsight.edu' : 'student@classsight.edu';
+      document.getElementById('noticeBox').style.display = 'none';
+      resetForms();
+    }
+
+    function resetForms() {
+      document.getElementById('loginForm').classList.remove('hidden');
+      document.getElementById('verifyForm').classList.add('hidden');
+      document.getElementById('otpInput').value = '';
+    }
+
+    document.getElementById('loginForm').addEventListener('submit', function(e) {
+      e.preventDefault();
+      const email = document.getElementById('email').value.trim().toLowerCase();
+      const pass = document.getElementById('password').value;
+      const key = document.getElementById('adminKey').value.trim();
+      const target = accounts[currentRole];
+
+      if (email !== target.email || pass !== target.pass) {
+        showNotice('Invalid email or password for the selected role.', 'error');
+        return;
+      }
+      if (currentRole === 'admin' && key !== target.key) {
+        showNotice('Administrator Access Key is invalid.', 'error');
+        return;
+      }
+
+      generatedOTP = String(Math.floor(100000 + Math.random() * 900000));
+      pendingUser = { role: currentRole, name: target.name, email: target.email };
+
+      document.getElementById('loginForm').classList.add('hidden');
+      document.getElementById('verifyForm').classList.remove('hidden');
+      showNotice(`Verification code issued for ${email}. Code: ${generatedOTP}`, 'info');
+    });
+
+    document.getElementById('verifyForm').addEventListener('submit', function(e) {
+      e.preventDefault();
+      if (document.getElementById('otpInput').value.trim() !== generatedOTP) {
+        showNotice('The verification code does not match. Please try again.', 'error');
+        return;
+      }
+
+      localStorage.setItem('classsight_session', JSON.stringify({
+        ...pendingUser,
+        verified: true,
+        loginTime: new Date().toISOString()
+      }));
+
+      window.location.href = pendingUser.role === 'admin'
+        ? 'admin_dashboard.html'
+        : 'client_dashboard.html';
+    });
+  </script>
+</body>
+</html>
