@@ -19,6 +19,7 @@ import cv2
 
 from engine import (AttentionEngine, Calibration, Calibrator, SecondAggregator, FEATURE_KEYS,
                     send_record)
+from supabase_sync import send_to_supabase
 
 
 def open_camera(src):
@@ -38,6 +39,7 @@ def main():
     ap.add_argument("--student", default="", help="student name as on the dashboard, e.g. \"Amrit Raj\"")
     ap.add_argument("--post", default="", help="URL to send each 1-second record "
                     "(default http://localhost:8000/api/telemetry when --student is given)")
+    ap.add_argument("--supabase", action="store_true", help="stream telemetry records live to Supabase")
     args = ap.parse_args()
     os.makedirs(args.out, exist_ok=True)
     if args.student and not args.post:
@@ -98,6 +100,8 @@ def main():
                 jl.flush()
                 if args.post:
                     send_record(args.post, p, args.student)
+                if args.supabase:
+                    send_to_supabase(p, args.student or "Akash Kumar")
                 state = "ON " if p["on_screen_frac"] >= 0.5 else "OFF"
                 print(f"{time.strftime('%H:%M:%S')} {state} screen | head {p['head_dir']} | "
                       f"eyes {p['eye_dir']} | blinks/min {p['blink_rate']} | "

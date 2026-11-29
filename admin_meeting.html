@@ -386,6 +386,10 @@
     </div>
   </div>
 
+  <!-- Supabase JS & Config -->
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="supabase_client.js"></script>
+
   <script>
     const session = JSON.parse(localStorage.getItem('classsight_session') || 'null');
     if (!session || !session.verified || session.role !== 'admin') {
@@ -412,6 +416,7 @@
     let telemetryTimer = null;
     let mediaStream = null;
     let micOn = true;
+    let realtimeChannel = null;
 
     const cohort = [
       { name: 'Yash Kishor Agrawal', score: 88 },
@@ -427,6 +432,25 @@
       const m = String(Math.floor((sec % 3600) / 60)).padStart(2, '0');
       const s = String(sec % 60).padStart(2, '0');
       return `${h}:${m}:${s}`;
+    }
+
+    function renderCohort() {
+      let total = 0;
+      const rows = cohort.map(st => {
+        total += st.score;
+        const cls = st.score >= 80 ? 'tag-ok' : st.score >= 65 ? 'tag-warn' : 'tag-bad';
+        const state = st.score >= 80 ? 'Focused' : st.score >= 65 ? 'Slight Drift' : 'Low Attention';
+        return `
+          <tr>
+            <td><strong>${st.name}</strong></td>
+            <td style="color:var(--muted);">${state}</td>
+            <td><span class="tag ${cls}">${st.score}%</span></td>
+          </tr>
+        `;
+      }).join('');
+
+      document.getElementById('liveStudentsBody').innerHTML = rows;
+      document.getElementById('classAvg').textContent = Math.round(total / cohort.length) + '%';
     }
 
     function toggleSession() {
@@ -447,12 +471,37 @@
           document.getElementById('sessionTimer').textContent = formatTime(seconds);
         }, 1000);
 
-        updateTelemetry();
-        telemetryTimer = setInterval(updateTelemetry, 2500);
+        renderCohort();
+        telemetryTimer = setInterval(updateTelemetry, 3500);
+
+        // Supabase Realtime Telemetry listener
+        if (window.supabaseClient) {
+          try {
+            realtimeChannel = window.supabaseClient
+              .channel('realtime:attention_telemetry')
+              .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'attention_telemetry' }, payload => {
+                const item = payload.new;
+                if (item && item.student_name) {
+                  const student = cohort.find(s => s.name.toLowerCase().includes(item.student_name.toLowerCase()) || item.student_name.toLowerCase().includes(s.name.toLowerCase()));
+                  if (student && item.attention_score != null) {
+                    student.score = item.attention_score;
+                    renderCohort();
+                  }
+                }
+              })
+              .subscribe();
+          } catch (err) {
+            console.warn("Supabase realtime subscription failed:", err);
+          }
+        }
       } else {
         isLive = false;
         clearInterval(clockTimer);
         clearInterval(telemetryTimer);
+        if (realtimeChannel && window.supabaseClient) {
+          window.supabaseClient.removeChannel(realtimeChannel);
+          realtimeChannel = null;
+        }
         stopMedia();
         btn.textContent = 'Start Meeting';
         btn.className = 'btn btn-accent';
@@ -466,24 +515,12 @@
     }
 
     function updateTelemetry() {
-      let total = 0;
-      const rows = cohort.map(st => {
-        const delta = Math.floor(Math.random() * 11) - 5;
+      // Subtle background drift for other simulated participants
+      cohort.forEach(st => {
+        const delta = Math.floor(Math.random() * 5) - 2;
         st.score = Math.max(45, Math.min(98, st.score + delta));
-        total += st.score;
-        const cls = st.score >= 80 ? 'tag-ok' : st.score >= 65 ? 'tag-warn' : 'tag-bad';
-        const state = st.score >= 80 ? 'Focused' : st.score >= 65 ? 'Slight Drift' : 'Low Attention';
-        return `
-          <tr>
-            <td><strong>${st.name}</strong></td>
-            <td style="color:var(--muted);">${state}</td>
-            <td><span class="tag ${cls}">${st.score}%</span></td>
-          </tr>
-        `;
-      }).join('');
-
-      document.getElementById('liveStudentsBody').innerHTML = rows;
-      document.getElementById('classAvg').textContent = Math.round(total / cohort.length) + '%';
+      });
+      renderCohort();
     }
 
     async function toggleCamera() {
