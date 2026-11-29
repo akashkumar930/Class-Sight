@@ -236,23 +236,57 @@ class AttentionEngine:
         self._last_gaze_ok = True
         self.last_pts = None          # last landmarks, for drawing
 
-        self._mesh = None
+        self._landmarker = None
         if use_mediapipe:
+            import os
             import mediapipe as mp
-            self._mesh = mp.solutions.face_mesh.FaceMesh(
-                static_image_mode=False, max_num_faces=2, refine_landmarks=True,
-                min_detection_confidence=0.5, min_tracking_confidence=0.5)
+            from mediapipe.tasks.python import BaseOptions
+            from mediapipe.tasks.python.vision import (
+                FaceLandmarker, FaceLandmarkerOptions, RunningMode,
+            )
+            # Locate the .task model file next to this script
+            model_path = os.path.join(os.path.dirname(os.path.abspath(__file__)), "face_landmarker.task")
+            if not os.path.isfile(model_path):
+                raise FileNotFoundError(
+                    f"MediaPipe model not found at {model_path}\n"
+                    "Download it with:\n"
+                    "  Invoke-WebRequest -Uri 'https://storage.googleapis.com/mediapipe-models/"
+                    "face_landmarker/face_landmarker/float16/latest/face_landmarker.task' "
+                    "-OutFile face_landmarker.task"
+                )
+            opts = FaceLandmarkerOptions(
+                base_options=BaseOptions(model_asset_path=model_path),
+                running_mode=RunningMode.IMAGE,
+                num_faces=2,
+                output_face_blendshapes=False,
+                output_facial_transformation_matrixes=False,
+                min_face_detection_confidence=0.5,
+                min_face_presence_confidence=0.5,
+                min_tracking_confidence=0.5,
+            )
+            self._landmarker = FaceLandmarker.create_from_options(opts)
 
     # -- public ------------------------------------------------------------
     def process(self, frame_bgr: np.ndarray, ts: float | None = None) -> dict:
+        import mediapipe as mp
         ts = time.time() if ts is None else ts
         h, w = frame_bgr.shape[:2]
-        res = self._mesh.process(cv2.cvtColor(frame_bgr, cv2.COLOR_BGR2RGB))
-        if not res.multi_face_landmarks:
+
+        # Convert BGR → RGB and wrap in a MediaPipe Image
+        rgb = cv2.cvtColor(frame_bgr, cv2.COLOR_BGR2RGB)
+        mp_image = mp.Image(image_format=mp.ImageFormat.SRGB, data=rgb)
+        result = self._landmarker.detect(mp_image)
+
+        if not result.face_landmarks:
             return self.process_landmarks(None, w, h, ts)
-        faces = [np.array([[p.x * w, p.y * h] for p in fl.landmark], dtype=np.float64)
-                 for fl in res.multi_face_landmarks]
-        # follow the biggest (closest) face = the student
+
+        # Convert normalised landmarks to pixel coordinates (N, 2) arrays
+        faces = []
+        for face_lms in result.face_landmarks:
+            pts = np.array([[lm.x * w, lm.y * h] for lm in face_lms], dtype=np.float64)
+            faces.append(pts)
+
+        # Follow the biggest (closest) face = the student
         pts = max(faces, key=lambda a: np.ptp(a[:, 0]) * np.ptp(a[:, 1]))
         return self.process_landmarks(pts, w, h, ts, face_count=len(faces))
 

@@ -281,6 +281,10 @@
     </div>
   </div>
 
+  <!-- Supabase JS & Config -->
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="supabase_client.js"></script>
+
   <script>
     const session = JSON.parse(localStorage.getItem('classsight_session') || 'null');
     if (!session || !session.verified || session.role !== 'admin') {
@@ -341,9 +345,16 @@
       renderRoster(students.filter(s => s.name.toLowerCase().includes(q) || s.weak.toLowerCase().includes(q)));
     }
 
-    function logout() {
+    async function logout() {
+      try {
+        if (window.supabaseClient && window.supabaseClient.auth) {
+          await window.supabaseClient.auth.signOut();
+        }
+      } catch (err) {
+        console.warn("Sign out error:", err);
+      }
       localStorage.removeItem('classsight_session');
-      window.location.href = 'login.html';
+      window.location.href = 'login.html?logout=true';
     }
   </script>
 </body>

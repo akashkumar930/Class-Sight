@@ -357,6 +357,10 @@
     </div>
   </div>
 
+  <!-- Supabase JS & Config -->
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="supabase_client.js"></script>
+
   <script>
     const session = JSON.parse(localStorage.getItem('classsight_session') || 'null');
     if (!session || !session.verified || session.role !== 'client') {
@@ -461,9 +465,16 @@
         : `<span style="color:#b45309; font-weight:500;">${score}/2 correct — "${topic}" flagged for review.</span>`;
     }
 
-    function logout() {
+    async function logout() {
+      try {
+        if (window.supabaseClient && window.supabaseClient.auth) {
+          await window.supabaseClient.auth.signOut();
+        }
+      } catch (err) {
+        console.warn("Sign out error:", err);
+      }
       localStorage.removeItem('classsight_session');
-      window.location.href = 'login.html';
+      window.location.href = 'login.html?logout=true';
     }
   </script>
 </body>

@@ -596,10 +596,17 @@
       input.value = '';
     }
 
-    function logout() {
+    async function logout() {
       stopMedia();
+      try {
+        if (window.supabaseClient && window.supabaseClient.auth) {
+          await window.supabaseClient.auth.signOut();
+        }
+      } catch (err) {
+        console.warn("Sign out error:", err);
+      }
       localStorage.removeItem('classsight_session');
-      window.location.href = 'login.html';
+      window.location.href = 'login.html?logout=true';
     }
   </script>
 </body>
