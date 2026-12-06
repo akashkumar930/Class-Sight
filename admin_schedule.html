@@ -139,6 +139,8 @@
       font-size: 0.86rem;
     }
   </style>
+  <script src="theme.js"></script>
+  <link rel="stylesheet" href="brand.css" />
 </head>
 <body>
   <aside class="sidebar">
@@ -152,7 +154,13 @@
         <li class="nav-item" onclick="location.href='admin_meeting.html'">Live Session</li>
         <li class="nav-item active" onclick="location.href='admin_schedule.html'">Schedule Meeting</li>
         <li class="nav-item" onclick="location.href='admin_roster.html'">Student Roster</li>
+        <li class="nav-item" onclick="location.href='admin_profile.html'">Profile</li>
       </ul>
+      <button class="theme-toggle" type="button" data-theme-toggle aria-label="Switch to dark mode" aria-pressed="false" title="Switch to dark mode">
+        <svg class="theme-toggle-icon theme-toggle-icon-moon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20.2 15.4A8.6 8.6 0 0 1 8.6 3.8 8.7 8.7 0 1 0 20.2 15.4Z"></path></svg>
+        <svg class="theme-toggle-icon theme-toggle-icon-sun" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"></circle><path d="M12 2v2m0 16v2M4.93 4.93l1.42 1.42m11.3 11.3 1.42 1.42M2 12h2m16 0h2M4.93 19.07l1.42-1.42m11.3-11.3 1.42-1.42"></path></svg>
+        <span class="theme-toggle-track" aria-hidden="true"><span class="theme-toggle-thumb"></span></span>
+      </button>
     </div>
     <div class="sidebar-foot">Group K4RGC0690 · Admin Portal</div>
   </aside>
@@ -185,12 +193,9 @@
               <input type="time" id="mTime" required />
             </div>
             <div class="field">
-              <label for="mDuration">Duration</label>
-              <select id="mDuration">
-                <option value="45 min">45 minutes</option>
-                <option value="60 min" selected>60 minutes</option>
-                <option value="90 min">90 minutes</option>
-              </select>
+              <label for="mDuration">Duration (minutes)</label>
+              <input type="number" id="mDuration" min="1" max="1440" step="1" value="60" required />
+              <small style="display:block; margin-top:5px; color:var(--muted);">Enter any whole number from 1 to 1440.</small>
             </div>
             <button type="submit" class="btn btn-primary" style="width:100%;">Publish to Student Portal</button>
           </form>
@@ -219,6 +224,7 @@
   <!-- Supabase JS & Config -->
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script src="supabase_client.js"></script>
+  <script src="meeting_schedule_store.js"></script>
 
   <script>
     const session = JSON.parse(localStorage.getItem('classsight_session') || 'null');
@@ -228,51 +234,24 @@
       document.getElementById('adminName').textContent = session.name;
     }
 
-    const defaultMeetings = [
-      {
-        id: 1,
-        title: 'NLP',
-        instructor: session.name,
-        time: 'Nov 23, 9:30 AM (60 min)',
-        timestamp: new Date('2026-11-23T09:30').getTime()
-      },
-      {
-        id: 2,
-        title: 'CV',
-        instructor: session.name,
-        time: 'Nov 23, 11:43 AM (60 min)',
-        timestamp: new Date('2026-11-23T11:43').getTime()
-      }
-    ];
+    let meetings = [];
 
-    if (!localStorage.getItem('classsight_meetings')) {
-      localStorage.setItem('classsight_meetings', JSON.stringify(defaultMeetings));
-    }
-
-    function formatSchedule(dateStr, timeStr, duration) {
-      const d = new Date(dateStr + 'T' + timeStr);
+    function formatSchedule(dateTime, duration) {
+      if (!dateTime) return 'Date unavailable';
+      const d = new Date(dateTime);
+      if (!Number.isFinite(d.getTime())) return 'Time not set';
       const datePart = d.toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
       const timePart = d.toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' });
-      return `${datePart}, ${timePart} (${duration})`;
+      return `${datePart}, ${timePart} (${duration} min)`;
     }
 
-    function getMeetingTime(m) {
-      if (m.timestamp) return m.timestamp;
-      const cleaned = (m.time || '').replace(/\s*\(.*?\)\s*/, '').trim();
-      const parsed = Date.parse(`${cleaned} ${new Date().getFullYear()}`);
-      return isNaN(parsed) ? Number.MAX_SAFE_INTEGER : parsed;
-    }
-
-    function sortByExecutionOrder(meetings) {
-      return meetings.sort((a, b) => getMeetingTime(a) - getMeetingTime(b));
+    function escapeHtml(value) {
+      return String(value || '').replace(/[&<>"']/g, char => ({
+        '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+      })[char]);
     }
 
     function renderMeetings() {
-      const meetings = sortByExecutionOrder(
-        JSON.parse(localStorage.getItem('classsight_meetings') || '[]')
-      );
-      localStorage.setItem('classsight_meetings', JSON.stringify(meetings));
-
       document.getElementById('countBadge').textContent = meetings.length;
       const tbody = document.getElementById('meetingsBody');
 
@@ -285,46 +264,81 @@
         <tr>
           <td>
             <span style="color:var(--muted); font-family:monospace; margin-right:6px;">#${index + 1}</span>
-            <strong>${m.title}</strong>
+            <strong>${escapeHtml(m.title)}</strong>
           </td>
-          <td>${m.instructor}</td>
-          <td><span class="tag">${m.time}</span></td>
-          <td style="text-align:right;">
-            <button class="btn btn-danger" onclick="deleteMeeting(${m.id})">Cancel</button>
+          <td>${escapeHtml(m.host_name)}</td>
+          <td><span class="tag">${formatSchedule(m.scheduled_at, m.duration_minutes)}</span></td>
+          <td style="text-align:right; white-space:nowrap;">
+            <span class="tag tag-neutral">Scheduled</span>
+            <button class="btn btn-danger" onclick="deleteMeeting('${m.id}')">Cancel</button>
           </td>
         </tr>
       `).join('');
     }
-    renderMeetings();
 
-    document.getElementById('scheduleForm').addEventListener('submit', function(e) {
+    async function loadMeetings() {
+      document.getElementById('scheduleMsg').textContent = 'Loading meetings…';
+      try {
+        meetings = await window.classSightMeetings.listUpcoming();
+        renderMeetings();
+        document.getElementById('scheduleMsg').textContent =
+          'Meeting schedules created here are shared with student dashboards.';
+      } catch (error) {
+        console.error('Could not load meeting schedules:', error);
+        document.getElementById('scheduleMsg').textContent = `Could not load meetings: ${error.message}`;
+      }
+    }
+
+    loadMeetings();
+    window.classSightMeetings.subscribe(loadMeetings);
+
+    document.getElementById('scheduleForm').addEventListener('submit', async function(e) {
       e.preventDefault();
       const title = document.getElementById('mTitle').value.trim();
       const dateVal = document.getElementById('mDate').value;
       const timeVal = document.getElementById('mTime').value;
-      const duration = document.getElementById('mDuration').value;
-
-      const meetings = JSON.parse(localStorage.getItem('classsight_meetings') || '[]');
-      meetings.push({
-        id: Date.now(),
+      const duration = Number(document.getElementById('mDuration').value);
+      const scheduledAt = new Date(`${dateVal}T${timeVal}`);
+      if (!Number.isFinite(scheduledAt.getTime()) || scheduledAt.getTime() < Date.now()) {
+        document.getElementById('scheduleMsg').textContent = 'Choose a future date and time.';
+        return;
+      }
+      if (!Number.isInteger(duration) || duration < 1 || duration > 1440) {
+        document.getElementById('scheduleMsg').textContent = 'Duration must be a whole number from 1 to 1440 minutes.';
+        return;
+      }
+      const meeting = {
         title,
-        instructor: session.name,
-        time: formatSchedule(dateVal, timeVal, duration),
-        timestamp: new Date(dateVal + 'T' + timeVal).getTime()
-      });
-
-      sortByExecutionOrder(meetings);
-      localStorage.setItem('classsight_meetings', JSON.stringify(meetings));
-      renderMeetings();
-      document.getElementById('scheduleMsg').textContent = `"${title}" scheduled in execution order.`;
+        host_name: session.name,
+        scheduled_at: scheduledAt.toISOString(),
+        duration_minutes: duration
+      };
+      try {
+        await window.classSightMeetings.add(meeting);
+      } catch (error) {
+        document.getElementById('scheduleMsg').textContent = `Could not schedule meeting: ${error.message}`;
+        return;
+      }
+      await loadMeetings();
+      document.getElementById('scheduleMsg').textContent =
+        `Meeting scheduled and shared with students: "${title}".`;
       this.reset();
     });
 
-    function deleteMeeting(id) {
-      const meetings = JSON.parse(localStorage.getItem('classsight_meetings') || '[]')
-        .filter(m => m.id !== id);
-      localStorage.setItem('classsight_meetings', JSON.stringify(meetings));
-      renderMeetings();
+    async function deleteMeeting(id) {
+      try {
+        const deleted = await window.classSightMeetings.remove(id);
+        if (!deleted) {
+          document.getElementById('scheduleMsg').textContent = 'That meeting schedule is no longer available.';
+          return;
+        }
+        await loadMeetings();
+        document.getElementById('scheduleMsg').textContent = 'Meeting schedule cancelled.';
+      } catch (error) {
+        console.error('Could not cancel meeting schedule:', error);
+        document.getElementById('scheduleMsg').textContent = `Could not cancel meeting: ${error.message}`;
+        return;
+      }
     }
 
     async function logout() {

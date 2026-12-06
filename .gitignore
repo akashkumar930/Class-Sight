@@ -1,0 +1,4 @@
+.env
+node_modules/
+meeting_schedules.json
+.vscode/
